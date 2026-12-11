@@ -1,0 +1,171 @@
+{{define "content"}}
+<a href="/subjects" class="back">← К предметам</a>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+        <h1 class="text-truncate" style="margin: 0;">{{.Subject.Name}}</h1>
+        <button type="button" onclick="document.getElementById('editSubjNameModal').showModal()" 
+                style="background:none; border:none; cursor:pointer; color:#4299e1; font-size: 20px;" title="Изменить название">
+            ✎
+        </button>
+    </div>
+    <button onclick="document.getElementById('addTaskModal').showModal()" class="btn-add" style="white-space: nowrap;">+ Добавить задачу</button>
+</div>
+
+<div>
+    <h2>Задачи по предмету</h2>
+    {{if .Tasks}}
+        <ul class="task-list">
+        {{range .Tasks}}
+        <li class="{{if eq .Status "passed"}}row-passed{{end}}">
+            
+            <div class="task-main-info">
+                <!-- 1. Тип задачи -->
+                <span class="badge badge-{{.Category}}" style="min-width: 40px; text-align: center;">
+                    <span class="cat-full">{{categoryName .Category}}</span>
+                    <span class="cat-short">{{if eq .Category "lab"}}Лаб{{else if eq .Category "practice"}}Пр{{else if eq .Category "lecture"}}Лек{{else}}Др{{end}}</span>
+                </span>
+                
+                <!-- 2. Название -->
+                <span class="task-title" style="flex:1; word-wrap: break-word; white-space: normal;">{{.Title}}</span>
+            </div>
+
+            <div class="task-meta-info">
+                <!-- 3. Статус -->
+                <form method="POST" action="/tasks/status" class="status-form" style="margin:0;">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="hidden" name="back" value="/subjects/view?id={{$.Subject.ID}}">
+                    <select name="status" onchange="this.form.submit()" class="status-select status-{{.Status}}">
+                        <option value="-" {{if eq .Status "-"}}selected{{end}}>-</option>
+                        <option value="passed" {{if eq .Status "passed"}}selected{{end}}>Зачтено</option>
+                        <option value="in_progress" {{if eq .Status "in_progress"}}selected{{end}}>В процессе</option>
+                        <option value="waiting" {{if eq .Status "waiting"}}selected{{end}}>Ждет защиты</option>
+                        <option value="ready" {{if eq .Status "ready"}}selected{{end}}>Сделано, сдать</option>
+                    </select>
+                </form>
+                
+                <!-- 4. Дедлайн -->
+                <span class="deadline">{{.Deadline}}</span>
+                
+                <!-- Кнопки -->
+                <div class="task-actions">
+                    <button type="button" class="btn-edit" 
+                            data-id="{{.ID}}" data-title="{{.Title}}" data-category="{{.Category}}" 
+                            data-deadline="{{.DeadlineRaw}}" data-status="{{.Status}}" 
+                            onclick="openEditModal(this)" 
+                            style="background:none; border:none; cursor:pointer; color:#4299e1; font-size:16px;">✎</button>
+                    <form method="POST" action="/tasks/delete" class="inline-form">
+                        <input type="hidden" name="id" value="{{.ID}}">
+                        <input type="hidden" name="back" value="/subjects/view?id={{$.Subject.ID}}">
+                        <button type="submit" class="btn-delete">✕</button>
+                    </form>
+                </div>
+            </div>
+        </li>
+        {{end}}
+    </ul>
+    {{else}}
+    <p class="empty">Задач нет.</p>
+    {{end}}
+</div>
+
+<!-- Модальное добавления -->
+<dialog id="addTaskModal" class="modal">
+    <h2>Добавить задачу</h2>
+    <form method="POST" action="/tasks/add">
+        <input type="hidden" name="subject_id" value="{{.Subject.ID}}">
+        <input type="hidden" name="back" value="/subjects/view?id={{.Subject.ID}}">
+        <label>Название <input type="text" name="title" required maxlength="100"></label>
+        <label>Категория
+            <select name="category">
+                <option value="lab">Лабораторная</option>
+                <option value="practice">Практика</option>
+                <option value="lecture">Лекция</option>
+                <option value="other">Другое</option>
+            </select>
+        </label>
+        <label>Дедлайн <input type="date" name="deadline" required></label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('addTaskModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Модальное редактирования -->
+<dialog id="editTaskModal" class="modal">
+    <h2>Редактировать задачу</h2>
+    <form method="POST" action="/tasks/edit">
+        <input type="hidden" name="id" id="edit-id">
+        <input type="hidden" name="back" value="/subjects/view?id={{.Subject.ID}}">
+        <label>Название <input type="text" name="title" id="edit-title" required maxlength="100"></label>
+        <label>Категория
+            <select name="category" id="edit-category">
+                <option value="lab">Лабораторная</option>
+                <option value="practice">Практика</option>
+                <option value="lecture">Лекция</option>
+                <option value="other">Другое</option>
+            </select>
+        </label>
+        <label>Дедлайн <input type="date" name="deadline" id="edit-deadline" required></label>
+        <label>Статус
+            <select name="status" id="edit-status">
+                <option value="-">-</option>
+                <option value="passed">Зачтено</option>
+                <option value="in_progress">В процессе</option>
+                <option value="waiting">Ждет защиты</option>
+                <option value="ready">Сделано, сдать</option>
+            </select>
+        </label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('editTaskModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Кнопка удаления -->
+<div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #edf2f7;">
+    <button type="button" onclick="document.getElementById('deleteSubjModal').showModal()" class="btn-danger-outline">
+        Удалить предмет
+    </button>
+</div>
+
+<!-- Модальное окно удаления -->
+<dialog id="deleteSubjModal" class="modal">
+    <h2>Вы точно хотите удалить предмет полностью?</h2>
+    <p style="color: #718096; font-size: 14px; margin-bottom: 20px; line-height: 1.4;">
+        Удаление предмета приведет к удалению всех связанных с ним задач и расписания
+    </p>
+    <div class="modal-actions">
+        <button type="button" onclick="document.getElementById('deleteSubjModal').close()" class="btn-cancel">Отмена</button>
+        <form method="POST" action="/subjects/delete" style="margin: 0;">
+            <input type="hidden" name="id" value="{{.Subject.ID}}">
+            <button type="submit" class="btn-danger">Всё равно удалить</button>
+        </form>
+    </div>
+</dialog>
+
+<script>
+function openEditModal(btn) {
+    document.getElementById('edit-id').value = btn.dataset.id;
+    document.getElementById('edit-title').value = btn.dataset.title;
+    document.getElementById('edit-category').value = btn.dataset.category;
+    document.getElementById('edit-deadline').value = btn.dataset.deadline;
+    document.getElementById('edit-status').value = btn.dataset.status;
+    document.getElementById('editTaskModal').showModal();
+}
+</script>
+
+<!-- Модальное редактирования названия предмета -->
+<dialog id="editSubjNameModal" class="modal">
+    <h2>Изменить название</h2>
+    <form method="POST" action="/subjects/edit">
+        <input type="hidden" name="id" value="{{.Subject.ID}}">
+        <label>Название <input type="text" name="name" value="{{.Subject.Name}}" required maxlength="100"></label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('editSubjNameModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+{{end}}

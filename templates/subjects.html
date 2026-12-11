@@ -1,0 +1,100 @@
+{{define "content"}}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1>Мои предметы</h1>
+    <button onclick="document.getElementById('addSubjModal').showModal()" class="btn-add">Добавить предмет</button>
+</div>
+
+<div class="subjects-container">
+    {{if .Subjects}}
+        {{range .Subjects}}
+        {{$subjID := .ID}}
+        
+        <details class="subject-accordion" {{if eq $subjID $.OpenID}}open{{end}}>
+            <summary>
+                <div class="subj-title">
+                    <a href="/subjects/view?id={{$subjID}}" class="subj-link text-truncate"><strong>{{.Name}}</strong></a>
+                </div>
+                <span class="counts">{{.DoneTasks}} / {{.TotalTasks}}</span>
+            </summary>
+            <div class="subj-content">
+                {{if .Tasks}}
+                <table class="tasks-table">
+                    <tbody>
+                        {{range .Tasks}}
+                        <tr>
+                            <!-- Название задачи -->
+                            <td style="word-break: break-word;">{{.Title}}</td>
+                            <td>
+                                <span class="badge badge-{{.Category}}">
+                                    <span class="cat-full">{{categoryName .Category}}</span>
+                                    <span class="cat-short">{{if eq .Category "lab"}}Лаб{{else if eq .Category "practice"}}Пр{{else if eq .Category "lecture"}}Лек{{else}}Др{{end}}</span>
+                                </span>
+                            </td>
+                            <!-- Статус -->
+                            <td>
+                                <form method="POST" action="/tasks/status" class="status-form" style="display:inline-block; margin:0;">
+                                    <input type="hidden" name="id" value="{{.ID}}">
+                                    <input type="hidden" name="back" value="/subjects?open_id={{$subjID}}">
+                                    <select name="status" onchange="this.form.submit()" class="status-select status-{{.Status}}">
+                                        <option value="-" {{if eq .Status "-"}}selected{{end}}>-</option>
+                                        <option value="passed" {{if eq .Status "passed"}}selected{{end}}>Зачтено</option>
+                                        <option value="in_progress" {{if eq .Status "in_progress"}}selected{{end}}>В процессе</option>
+                                        <option value="waiting" {{if eq .Status "waiting"}}selected{{end}}>Ждет защиты</option>
+                                        <option value="ready" {{if eq .Status "ready"}}selected{{end}}>Сделано, сдать</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <!-- Дедлайн -->
+                            <td>{{.Deadline}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+                {{else}}
+                <p class="empty" style="padding: 10px;">Задач нет.</p>
+                {{end}}
+                
+                <div style="padding: 10px 16px; background: #f7fafc; border-top: 1px solid #edf2f7; text-align: right;">
+                    <button type="button" onclick="document.getElementById('addTaskModal_{{$subjID}}').showModal()" class="btn-add" style="font-size:12px; padding: 4px 10px;">+ Добавить задачу</button>
+                </div>
+            </div>
+        </details>
+
+        <dialog id="addTaskModal_{{$subjID}}" class="modal">
+            <h2>Новая задача: {{.Name}}</h2>
+            <form method="POST" action="/tasks/add">
+                <input type="hidden" name="subject_id" value="{{$subjID}}">
+                <input type="hidden" name="back" value="/subjects?open_id={{$subjID}}">
+                <label>Название <input type="text" name="title" required maxlength="100"></label>
+                <label>Категория
+                    <select name="category">
+                        <option value="lab">Лабораторная</option>
+                        <option value="practice">Практика</option>
+                        <option value="lecture">Лекция</option>
+                        <option value="other">Другое</option>
+                    </select>
+                </label>
+                <label>Дедлайн <input type="date" name="deadline" required></label>
+                <div class="modal-actions">
+                    <button type="button" onclick="document.getElementById('addTaskModal_{{$subjID}}').close()" class="btn-cancel">Отмена</button>
+                    <button type="submit">Добавить</button>
+                </div>
+            </form>
+        </dialog>
+        {{end}}
+    {{else}}
+    <p class="empty">Пока нет предметов.</p>
+    {{end}}
+</div>
+
+<dialog id="addSubjModal" class="modal">
+    <h2>Новый предмет</h2>
+    <form method="POST" action="/subjects/add">
+        <label>Название <input type="text" name="name" required maxlength="255"></label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('addSubjModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</dialog>
+{{end}}

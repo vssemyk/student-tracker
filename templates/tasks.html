@@ -1,0 +1,83 @@
+{{define "content"}}
+<h1>Все задачи</h1>
+
+<form method="GET" action="/" class="filter-form">
+    <select name="subject">
+        <option value="">Все предметы</option>
+        {{range .Subjects}}
+        <option value="{{.ID}}" {{if eq .ID $.SubjectFilter}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+    </select>
+    <select name="category">
+        <option value="">Все категории</option>
+        <option value="lab" {{if eq .CategoryFilter "lab"}}selected{{end}}>Лабораторная</option>
+        <option value="practice" {{if eq .CategoryFilter "practice"}}selected{{end}}>Практика</option>
+        <option value="lecture" {{if eq .CategoryFilter "lecture"}}selected{{end}}>Лекция</option>
+        <option value="other" {{if eq .CategoryFilter "other"}}selected{{end}}>Другое</option>
+    </select>
+    <select name="status">
+        <option value="">Все статусы</option>
+        <option value="-" {{if eq .StatusFilter "-"}}selected{{end}}>-</option>
+        <option value="passed" {{if eq .StatusFilter "passed"}}selected{{end}}>Зачтено</option>
+        <option value="in_progress" {{if eq .StatusFilter "in_progress"}}selected{{end}}>В процессе</option>
+        <option value="waiting" {{if eq .StatusFilter "waiting"}}selected{{end}}>Ждет защиты</option>
+        <option value="ready" {{if eq .StatusFilter "ready"}}selected{{end}}>Сделано, сдать</option>
+    </select>
+    <button type="submit">Применить</button>
+    <a href="/" class="btn-reset">Сбросить</a>
+</form>
+
+{{if .Tasks}}
+<div class="table-responsive">
+<table class="tasks-table">
+    <thead>
+        <tr>
+            <th>Предмет <a href="?sort=subject&order={{if and (eq .CurrentSort "subject") (eq .CurrentOrder "asc")}}desc{{else}}asc{{end}}">↕</a></th>
+            <th>Задача <a href="?sort=title&order={{if and (eq .CurrentSort "title") (eq .CurrentOrder "asc")}}desc{{else}}asc{{end}}">↕</a></th>
+            <th>Категория <a href="?sort=category&order={{if and (eq .CurrentSort "category") (eq .CurrentOrder "asc")}}desc{{else}}asc{{end}}">↕</a></th>
+            <th>Статус <a href="?sort=status&order={{if and (eq .CurrentSort "status") (eq .CurrentOrder "asc")}}desc{{else}}asc{{end}}">↕</a></th>
+            <th>Дедлайн <a href="?sort=deadline&order={{if and (eq .CurrentSort "deadline") (eq .CurrentOrder "asc")}}desc{{else}}asc{{end}}">↕</a></th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+                     {{range .Tasks}}
+        <tr class="{{if eq .Status "passed"}}row-passed{{end}}">
+                        <td style="max-width: 150px;">
+                <div class="text-truncate">{{.SubjectName}}</div>
+            </td>
+            <td style="max-width: 300px;">
+                <div class="text-truncate">{{.Title}}</div>
+            </td>
+            <td><span class="badge badge-{{.Category}}"> <span class="cat-full">{{categoryName .Category}}</span>
+                    <span class="cat-short">{{if eq .Category "lab"}}Лаб{{else if eq .Category "practice"}}Пр{{else if eq .Category "lecture"}}Лек{{else}}Др{{end}}</span></span></td>
+            <td>
+                <form method="POST" action="/tasks/status" class="status-form" style="display:inline-block; margin:0;">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="hidden" name="back" value="/">
+                    <select name="status" onchange="this.form.submit()" class="status-select status-{{.Status}}">
+                        <option value="-" {{if eq .Status "-"}}selected{{end}}>-</option>
+                        <option value="passed" {{if eq .Status "passed"}}selected{{end}}>Зачтено</option>
+                        <option value="in_progress" {{if eq .Status "in_progress"}}selected{{end}}>В процессе</option>
+                        <option value="waiting" {{if eq .Status "waiting"}}selected{{end}}>Ждет защиты</option>
+                        <option value="ready" {{if eq .Status "ready"}}selected{{end}}>Сделано, сдать</option>
+                    </select>
+                </form>
+            </td>
+            <td class="{{.DeadlineClass}}">{{.Deadline}}</td>
+            <td>
+                <form method="POST" action="/tasks/delete" class="inline-form">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <input type="hidden" name="back" value="/">
+                    <button type="submit" class="btn-delete">✕</button>
+                </form>
+            </td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
+</div>
+{{else}}
+<p class="empty">Задач нет. Сначала добавьте предмет и задачи в разделе «Предметы».</p>
+{{end}}
+{{end}}

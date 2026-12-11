@@ -1,0 +1,222 @@
+{{define "content"}}
+<div class="page-header">
+    <h1>Расписание</h1>
+    <div class="week-selector">
+        <a href="/schedule?view=1" class="btn-view {{if eq .ViewMode "1"}}active{{end}}">Нечетная</a>
+        <a href="/schedule?view=2" class="btn-view {{if eq .ViewMode "2"}}active{{end}}">Четная</a>
+        <a href="/schedule?view=all" class="btn-view {{if eq .ViewMode "all"}}active{{end}}">2 недели</a>
+        <button onclick="document.getElementById('addSchModal').showModal()" class="btn-add">Добавить</button>
+    </div>
+</div>
+
+{{if eq .ViewMode "all"}}
+<div class="sticky-headers">
+    <h3>Нечетная</h3>
+    <h3>Четная</h3>
+</div>
+{{end}}
+
+<div class="schedule-board">
+    {{range $day := (slice .Days 1)}}
+        {{$dayNum := 0}}
+        {{if eq $day "Понедельник"}}{{$dayNum = 1}}{{end}}
+        {{if eq $day "Вторник"}}{{$dayNum = 2}}{{end}}
+        {{if eq $day "Среда"}}{{$dayNum = 3}}{{end}}
+        {{if eq $day "Четверг"}}{{$dayNum = 4}}{{end}}
+        {{if eq $day "Пятница"}}{{$dayNum = 5}}{{end}}
+        {{if eq $day "Суббота"}}{{$dayNum = 6}}{{end}}
+        {{if eq $day "Воскресенье"}}{{$dayNum = 7}}{{end}}
+
+        <div class="schedule-day">
+            <h3 class="day-header">{{$day}}</h3>
+            
+            {{if eq $.ViewMode "all"}}
+            <!-- Две недели (сетка) -->
+            <div class="day-content two-weeks">
+                {{range index $.DaySlots $dayNum}}
+                    <!-- Нечетная неделя (левая) -->
+                    <div class="week-col">
+                        {{if .Odd}}
+                            {{range .Odd}}{{template "scheduleCard" .}}{{end}}
+                        {{else}}
+                            <div class="sch-card empty-card"></div>
+                        {{end}}
+                    </div>
+                    <!-- Четная неделя (правая) -->
+                    <div class="week-col">
+                        {{if .Even}}
+                            {{range .Even}}{{template "scheduleCard" .}}{{end}}
+                        {{else}}
+                            <div class="sch-card empty-card"></div>
+                        {{end}}
+                    </div>
+                {{end}}
+            </div>
+            {{else if eq $.ViewMode "1"}}
+            <!-- Только нечетная -->
+            <div class="day-content">
+                {{range index $.DaySlots $dayNum}}
+                    {{range .Odd}}{{template "scheduleCard" .}}{{end}}
+                {{end}}
+            </div>
+            {{else}}
+            <!-- Только четная -->
+            <div class="day-content">
+                {{range index $.DaySlots $dayNum}}
+                    {{range .Even}}{{template "scheduleCard" .}}{{end}}
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+    {{end}}
+</div>
+
+<!-- Модальное добавления -->
+<dialog id="addSchModal" class="modal">
+    <h2>Новое занятие</h2>
+    <form method="POST" action="/schedule/add" onsubmit="return validateTime()">
+        <label>Предмет 
+            <input type="text" name="subject_name" list="subjects-list" required maxlength="255" placeholder="Введите название">
+        </label>
+        <datalist id="subjects-list">
+            {{range .Subjects}}<option value="{{.Name}}">{{end}}
+        </datalist>
+        
+        <label>Тип занятия
+            <select name="lesson_type">
+                <option value="Лекция">Лекция</option>
+                <option value="Практика">Практика</option>
+                <option value="Лабораторная">Лабораторная</option>
+            </select>
+        </label>
+        <label>Преподаватель <input type="text" name="teacher" maxlength="255"></label>
+        <label>День недели
+            <select name="day_of_week">
+                <option value="1">Понедельник</option><option value="2">Вторник</option>
+                <option value="3">Среда</option><option value="4">Четверг</option>
+                <option value="5">Пятница</option><option value="6">Суббота</option>
+                <option value="7">Воскресенье</option>
+            </select>
+        </label>
+        <label>Тип недели
+            <select name="week_type">
+                <option value="1">Нечетная</option>
+                <option value="2">Четная</option>
+            </select>
+        </label>
+        <div style="display: flex; gap: 10px;">
+            <label style="flex: 1;">Начало <input type="time" name="start_time" id="start_time" required></label>
+            <label style="flex: 1;">Конец <input type="time" name="end_time" id="end_time" required></label>
+        </div>
+        <label>Аудитория <input type="text" name="room" maxlength="20"></label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('addSchModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Модальное редактирования -->
+<dialog id="editSchModal" class="modal">
+    <h2>Редактировать занятие</h2>
+    <form method="POST" action="/schedule/edit" onsubmit="return validateEditTime()">
+        <input type="hidden" name="id" id="edit-sch-id">
+        <input type="hidden" name="back_view" value="{{.ViewMode}}">
+        
+        <label>Предмет
+            <input type="text" name="subject_name" id="edit-sch-subject" required maxlength="255">
+        </label>
+        <label>Тип занятия
+            <select name="lesson_type" id="edit-sch-type">
+                <option value="Лекция">Лекция</option>
+                <option value="Практика">Практика</option>
+                <option value="Лабораторная">Лабораторная</option>
+            </select>
+        </label>
+        <label>Преподаватель <input type="text" name="teacher" id="edit-sch-teacher" maxlength="255"></label>
+        <label>День недели
+            <select name="day_of_week" id="edit-sch-day">
+                <option value="1">Понедельник</option><option value="2">Вторник</option>
+                <option value="3">Среда</option><option value="4">Четверг</option>
+                <option value="5">Пятница</option><option value="6">Суббота</option>
+                <option value="7">Воскресенье</option>
+            </select>
+        </label>
+        <label>Тип недели
+            <select name="week_type" id="edit-sch-week">
+                <option value="1">Нечетная</option>
+                <option value="2">Четная</option>
+            </select>
+        </label>
+        <div style="display: flex; gap: 10px;">
+            <label style="flex: 1;">Начало <input type="time" name="start_time" id="edit-sch-start" required></label>
+            <label style="flex: 1;">Конец <input type="time" name="end_time" id="edit-sch-end" required></label>
+        </div>
+        <label>Аудитория <input type="text" name="room" id="edit-sch-room" maxlength="20"></label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('editSchModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+function validateTime() {
+    let start = document.getElementById('start_time').value;
+    let end = document.getElementById('end_time').value;
+    if (start >= end) {
+        alert('Время окончания не может быть раньше или равно времени начала!');
+        return false;
+    }
+    return true;
+}
+
+function openEditSch(btn) {
+    document.getElementById('edit-sch-id').value = btn.dataset.id;
+    document.getElementById('edit-sch-subject').value = btn.dataset.subject;
+    document.getElementById('edit-sch-type').value = btn.dataset.type || 'Лекция';
+    document.getElementById('edit-sch-teacher').value = btn.dataset.teacher;
+    document.getElementById('edit-sch-day').value = btn.dataset.day;
+    document.getElementById('edit-sch-week').value = btn.dataset.week;
+    document.getElementById('edit-sch-start').value = btn.dataset.start;
+    document.getElementById('edit-sch-end').value = btn.dataset.end;
+    document.getElementById('edit-sch-room').value = btn.dataset.room;
+    document.getElementById('editSchModal').showModal();
+}
+
+function validateEditTime() {
+    let start = document.getElementById('edit-sch-start').value;
+    let end = document.getElementById('edit-sch-end').value;
+    if (start >= end) {
+        alert('Время окончания не может быть раньше или равно времени начала!');
+        return false;
+    }
+    return true;
+}
+</script>
+{{end}}
+
+{{define "scheduleCard"}}
+<div class="sch-card {{if eq .LessonType "Лекция"}}sch-blue{{else if eq .LessonType "Практика"}}sch-yellow{{else if eq .LessonType "Лабораторная"}}sch-green{{end}}">
+    <div class="sch-time">{{.StartTime}}<br>{{.EndTime}}</div>
+    
+    <div class="sch-info">
+        <strong>{{.SubjectName}}</strong>
+        {{if .LessonType}}<span class="sch-teacher" style="color:#4299e1; font-size:11px;">{{.LessonType}}</span>{{end}}
+        {{if .Teacher}}<span class="sch-teacher">{{.Teacher}}</span>{{end}}
+        {{if .Room}}<span class="sch-room">{{.Room}}</span>{{end}}
+    </div>
+    
+    <button type="button" class="btn-edit" style="background:none; border:none; cursor:pointer; color:#4299e1; font-size:16px; margin-left:auto;"
+            data-id="{{.ID}}" data-day="{{.DayOfWeek}}" data-start="{{.StartTime}}" data-end="{{.EndTime}}" 
+            data-room="{{.Room}}" data-teacher="{{.Teacher}}" data-week="{{.WeekType}}" data-type="{{.LessonType}}"
+            data-subject="{{.SubjectName}}"
+            onclick="openEditSch(this)">
+        ✎
+    </button>
+    <form method="POST" action="/schedule/delete" class="inline-form">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button type="submit" class="btn-delete">✕</button>
+    </form>
+</div>
+{{end}}

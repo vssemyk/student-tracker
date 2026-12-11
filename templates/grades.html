@@ -1,0 +1,128 @@
+{{define "content"}}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1>Успеваемость</h1>
+    <button onclick="document.getElementById('addGradeModal').showModal()" class="btn-add">Добавить</button>
+</div>
+
+<div class="table-responsive">
+    <table class="tasks-table">
+        <thead>
+            <tr>
+                <th>Предмет</th>
+                <th>Форма контроля</th>
+                <th>Прогресс</th>
+                <th>Заметки</th>
+                <th>Дата</th>
+                <th>Оценка</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Grades}}
+            <tr>
+                <td style="max-width: 200px;"><div class="text-truncate">{{.SubjectName}}</div></td>
+                <td>{{.ControlForm}}</td>
+                <td>{{.DoneTasks}} / {{.TotalTasks}}</td>
+                <td style="max-width: 200px; word-break: break-word; white-space: normal; line-height: 1.4;">
+    {{.Notes}}
+</td>
+                <td>{{if .Date}}{{.Date}}{{else}}н/н{{end}}</td>
+                <td>{{if .Grade}}{{.Grade}}{{else}}-{{end}}</td>
+                               <td>
+                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn-edit" 
+                                data-id="{{.ID}}" data-notes="{{.Notes}}" data-date="{{.DateRaw}}" data-grade="{{.Grade}}"
+                                data-subject="{{.SubjectName}}"
+                                data-control="{{.ControlForm}}"
+                                onclick="openEditGrade(this)" 
+                                style="background:none; border:none; cursor:pointer; color:#4299e1; font-size:16px; padding: 0;">✎</button>
+                        <form method="POST" action="/grades/delete" class="inline-form" style="margin: 0;">
+                            <input type="hidden" name="id" value="{{.ID}}">
+                            <button type="submit" class="btn-delete" style="padding: 0;">✕</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+<!-- Модальное добавления -->
+<dialog id="addGradeModal" class="modal">
+    <h2>Добавить зачет/экзамен</h2>
+    <form method="POST" action="/grades/add">
+        <label>Предмет
+            <input type="text" name="subject_name" list="subjects-list" required placeholder="Введите название" maxlength="100">
+            <datalist id="subjects-list">
+                {{range .Subjects}}<option value="{{.Name}}">{{end}}
+            </datalist>
+        </label>
+        <label>Форма контроля
+            <select name="control_form">
+                <option value="Зачет">Зачет</option>
+                <option value="Экзамен">Экзамен</option>
+            </select>
+        </label>
+        <label>Заметки <input type="text" name="notes" maxlength="255"></label>
+        <label>Дата <input type="date" name="date"></label>
+        <label>Оценка
+            <select name="grade">
+                <option value="">-</option>
+                <option value="Зачет">Зачет</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
+        </label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('addGradeModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Модальное редактирования -->
+<dialog id="editGradeModal" class="modal">
+    <h2>Редактировать</h2>
+    <form method="POST" action="/grades/edit">
+        <input type="hidden" name="id" id="edit-grade-id">
+        <label>Предмет
+            <input type="text" name="subject_name" id="edit-grade-subject" required maxlength="100">
+        </label>
+        <label>Форма контроля
+            <select name="control_form" id="edit-grade-control">
+                <option value="Зачет">Зачет</option>
+                <option value="Экзамен">Экзамен</option>
+            </select>
+        </label>
+        <label>Заметки <input type="text" name="notes" id="edit-grade-notes" maxlength="255"></label>
+        <label>Дата <input type="date" name="date" id="edit-grade-date"></label>
+        <label>Оценка
+            <select name="grade" id="edit-grade-grade">
+                <option value="">-</option>
+                <option value="Зачет">Зачет</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
+        </label>
+        <div class="modal-actions">
+            <button type="button" onclick="document.getElementById('editGradeModal').close()" class="btn-cancel">Отмена</button>
+            <button type="submit">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+function openEditGrade(btn) {
+    document.getElementById('edit-grade-id').value = btn.dataset.id;
+    document.getElementById('edit-grade-subject').value = btn.dataset.subject;
+    document.getElementById('edit-grade-control').value = btn.dataset.control;
+    document.getElementById('edit-grade-notes').value = btn.dataset.notes;
+    document.getElementById('edit-grade-date').value = btn.dataset.date;
+    document.getElementById('edit-grade-grade').value = btn.dataset.grade;
+    document.getElementById('editGradeModal').showModal();
+}
+</script>
+{{end}}
